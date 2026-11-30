@@ -17,7 +17,7 @@ spec:
           auth.create_isolated_networks false
           baremetal.available_nodes 1
           baremetal.max_microversion 1.82
-          baremetal.active_timeout 450
+          baremetal.active_timeout 600
           baremetal.power_timeout 120
           baremetal.deploywait_timeout 30
           baremetal.unprovision_timeout 450
