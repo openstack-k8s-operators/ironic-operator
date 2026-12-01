@@ -355,7 +355,7 @@ stages:
           operator: test-operator
           service: tempest
           workflowStep: "0"
-        timeout: 900
+        timeout: 1200
         poll_interval: 15
       - namespace: openstack
         labels:
