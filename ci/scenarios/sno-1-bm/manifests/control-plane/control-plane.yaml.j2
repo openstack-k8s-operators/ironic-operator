@@ -55,6 +55,32 @@ metadata:
   namespace: openstack
 type: Opaque
 ---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: l2vni-network-nodes
+  namespace: openstack
+type: Opaque
+stringData:
+  l2vni_network_nodes.yaml: |
+    # NOTE: The local_link_information values below are dummy values.
+    # No ML2 switch driver (e.g. genericswitch) is deployed in this
+    # scenario; the values only serve to populate the anchor port
+    # binding profile with local_link_information.
+    network_nodes:
+      - hostname: master-0
+        trunks:
+          - physical_network: datacentre
+            local_link_information:
+              - switch_id: "52:54:00:00:00:01"
+                port_id: "FooThernet0"
+                switch_info: "foo-switch"
+          - physical_network: ironic
+            local_link_information:
+              - switch_id: "52:54:00:00:00:02"
+                port_id: "BarThernet0"
+                switch_info: "bar-switch"
+---
 apiVersion: core.openstack.org/v1beta1
 kind: OpenStackControlPlane
 metadata:
@@ -232,6 +258,24 @@ spec:
       ironicInspector:
         replicas: 1
       ironicNeutronAgent:
+        customServiceConfig: |
+          [l2vni]
+          l2vni_network_nodes_config = /etc/neutron/l2vni_network_nodes.yaml
+        extraMounts:
+        - name: l2vni-network-nodes
+          extraVol:
+          - extraVolType: l2vni-network-nodes
+            propagation:
+            - IronicNeutronAgent
+            volumes:
+            - name: l2vni-network-nodes
+              secret:
+                secretName: l2vni-network-nodes
+            mounts:
+            - name: l2vni-network-nodes
+              mountPath: /etc/neutron/l2vni_network_nodes.yaml
+              subPath: l2vni_network_nodes.yaml
+              readOnly: true
         replicas: 1
       preserveJobs: false
       rpcTransport: oslo
