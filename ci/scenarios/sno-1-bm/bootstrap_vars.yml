@@ -13,7 +13,7 @@ openstack_operators_image: quay.io/openstack-k8s-operators/openstack-operator-in
 openstack_operator_channel: alpha
 openstack_operator_starting_csv: null
 
-openshift_version: stable-4.18
+openshift_version: stable-4.22
 
 ntp_servers: []
 dns_servers:
