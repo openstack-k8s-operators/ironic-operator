@@ -67,8 +67,9 @@
               - name: openstack-k8s-operators/ironic-operator
                 override-checkout: main
             files:
-              - ^containers/ironic/
               - ^containers/base/
+              - ^containers/diskimage-builder/
+              - ^containers/ironic/
             dependencies:
               - s2i-openstack-container-content-provider
               - s2i-openstack-container-consumer-smoke
