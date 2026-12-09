@@ -656,7 +656,10 @@ outputs:
       Controller ansible host, this struct can be passed to the ansible.builtin.add_host module
     value:
       name: controller-0
-      ansible_ssh_user: zuul
+      ansible_user: zuul
       ansible_host: {get_attr: [controller-floating-ip, floating_ip_address]}
-      ansible_ssh_common_args: '-o StrictHostKeyChecking=no'
+      # Zuul forces ansible_ssh_common_args/ansible_ssh_extra_args via extra-vars
+      # (see https://review.opendev.org/c/zuul/zuul/+/1019280), so host key checking
+      # must be disabled with the per-host connection variable instead.
+      ansible_host_key_checking: false
       groups: controllers
