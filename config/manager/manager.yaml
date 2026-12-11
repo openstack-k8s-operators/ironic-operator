@@ -66,6 +66,16 @@ spec:
         image: controller:latest
         name: manager
         ports: []
+        # CVE-2026-133354: only reconcile custom resources in admin-controlled
+        # namespaces. Comma-separated list of namespace names. There is no
+        # value that disables the restriction: watching every namespace is
+        # the configuration the CVE describes. Unset or invalid values fall
+        # back to the control-plane namespace "openstack". The derived
+        # "<namespace>-ironic-consoles" namespaces for the graphical console
+        # feature are included automatically and must not be listed.
+        env:
+        - name: IRONIC_ALLOWED_NAMESPACES
+          value: openstack
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:
