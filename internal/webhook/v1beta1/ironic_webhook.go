@@ -42,8 +42,12 @@ var (
 
 // SetupIronicWebhookWithManager registers the webhook for Ironic in the manager.
 func SetupIronicWebhookWithManager(mgr ctrl.Manager) error {
+	authorizer, err := NewRequestAuthorizer(mgr)
+	if err != nil {
+		return err
+	}
 	return ctrl.NewWebhookManagedBy(mgr).For(&ironicv1beta1.Ironic{}).
-		WithValidator(&IronicCustomValidator{}).
+		WithValidator(&IronicCustomValidator{Authorizer: authorizer}).
 		WithDefaulter(&IronicCustomDefaulter{}).
 		Complete()
 }
@@ -89,18 +93,24 @@ func (d *IronicCustomDefaulter) Default(_ context.Context, obj runtime.Object) e
 // NOTE: The +kubebuilder:object:generate=false marker prevents controller-gen from generating DeepCopy methods,
 // as this struct is used only for temporary operations and does not need to be deeply copied.
 type IronicCustomValidator struct {
-	// TODO(user): Add more fields as needed for validation
+	// Authorizer gates creation on the requester being trusted
+	// (CVE-2026-133354).
+	Authorizer *RequestAuthorizer
 }
 
 var _ webhook.CustomValidator = &IronicCustomValidator{}
 
 // ValidateCreate implements webhook.CustomValidator so a webhook will be registered for the type Ironic.
-func (v *IronicCustomValidator) ValidateCreate(_ context.Context, obj runtime.Object) (admission.Warnings, error) {
+func (v *IronicCustomValidator) ValidateCreate(ctx context.Context, obj runtime.Object) (admission.Warnings, error) {
 	ironic, ok := obj.(*ironicv1beta1.Ironic)
 	if !ok {
 		return nil, fmt.Errorf("%w but got %T", errExpectedIronicObject, obj)
 	}
 	ironiclog.Info("Validation for Ironic upon creation", "name", ironic.GetName())
+
+	if err := v.Authorizer.AuthorizeCreate(ctx, ironic.GetNamespace()); err != nil {
+		return nil, err
+	}
 
 	// Call the validation logic from the API package
 	return ironic.ValidateCreate()

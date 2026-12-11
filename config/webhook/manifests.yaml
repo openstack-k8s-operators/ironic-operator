@@ -90,3 +90,83 @@ webhooks:
     resources:
     - ironics
   sideEffects: None
+- admissionReviewVersions:
+  - v1
+  clientConfig:
+    service:
+      name: webhook-service
+      namespace: system
+      path: /validate-ironic-openstack-org-v1beta1-ironicapi
+  failurePolicy: Fail
+  name: vironicapi-v1beta1.kb.io
+  rules:
+  - apiGroups:
+    - ironic.openstack.org
+    apiVersions:
+    - v1beta1
+    operations:
+    - CREATE
+    - UPDATE
+    resources:
+    - ironicapis
+  sideEffects: None
+- admissionReviewVersions:
+  - v1
+  clientConfig:
+    service:
+      name: webhook-service
+      namespace: system
+      path: /validate-ironic-openstack-org-v1beta1-ironicconductor
+  failurePolicy: Fail
+  name: vironicconductor-v1beta1.kb.io
+  rules:
+  - apiGroups:
+    - ironic.openstack.org
+    apiVersions:
+    - v1beta1
+    operations:
+    - CREATE
+    - UPDATE
+    resources:
+    - ironicconductors
+  sideEffects: None
+- admissionReviewVersions:
+  - v1
+  clientConfig:
+    service:
+      name: webhook-service
+      namespace: system
+      path: /validate-ironic-openstack-org-v1beta1-ironicinspector
+  failurePolicy: Fail
+  name: vironicinspector-v1beta1.kb.io
+  rules:
+  - apiGroups:
+    - ironic.openstack.org
+    apiVersions:
+    - v1beta1
+    operations:
+    - CREATE
+    - UPDATE
+    resources:
+    - ironicinspectors
+  sideEffects: None
+- admissionReviewVersions:
+  - v1
+  clientConfig:
+    service:
+      name: webhook-service
+      namespace: system
+      path: /validate-ironic-openstack-org-v1beta1-ironicneutronagent
+  failurePolicy: Fail
+  name: vironicneutronagent-v1beta1.kb.io
+  rules:
+  - apiGroups:
+    - ironic.openstack.org
+    apiVersions:
+    - v1beta1
+    operations:
+    - CREATE
+    - UPDATE
+    resources:
+    - ironicneutronagents
+  sideEffects: None

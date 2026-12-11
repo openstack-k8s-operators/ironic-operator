@@ -335,6 +335,14 @@ func main() {
 			setupLog.Error(err, "unable to create webhook", "webhook", "IronicNeutronAgent")
 			os.Exit(1)
 		}
+		if err := webhookv1beta1.SetupIronicAPIWebhookWithManager(mgr); err != nil {
+			setupLog.Error(err, "unable to create webhook", "webhook", "IronicAPI")
+			os.Exit(1)
+		}
+		if err := webhookv1beta1.SetupIronicConductorWebhookWithManager(mgr); err != nil {
+			setupLog.Error(err, "unable to create webhook", "webhook", "IronicConductor")
+			os.Exit(1)
+		}
 
 		checker = mgr.GetWebhookServer().StartedChecker()
 	}
