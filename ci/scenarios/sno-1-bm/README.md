@@ -93,6 +93,18 @@ The virtual Ironic node uses the `ipxe` boot interface. Network boot is
 implemented via sushy-tools Nova rescue mode, using the `uefi-netboot`
 image.
 
+## Bare Metal Node MAC Addresses
+
+Emulated bare metal nodes get fixed globally-administered MAC addresses
+(`20:57:f8:bb:XX:YY`, last octet = node index) assigned to their ironic
+network port in the Heat template. ironic-python-agent filters out
+locally-administered MAC addresses[1], so the default Neutron
+`fa:16:3e:*` MACs cannot be used for node lookup. This matches the
+hotstack scenario convention[2].
+
+[1] https://review.opendev.org/c/openstack/ironic-python-agent/+/993999
+[2] https://github.com/openstack-k8s-operators/hotstack/commit/d2ffd20
+
 ## s2i Content Provider Integration
 
 The `s2i-openstack-container-content-provider` Zuul job builds all s2i
