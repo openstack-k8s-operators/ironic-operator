@@ -20,7 +20,7 @@ spec:
           baremetal.active_timeout 600
           baremetal.power_timeout 120
           baremetal.deploywait_timeout 30
-          baremetal.unprovision_timeout 450
+          baremetal.unprovision_timeout 600
           compute-feature-enabled.config_drive true
           compute-feature-enabled.console_output false
           compute-feature-enabled.disk_config false
