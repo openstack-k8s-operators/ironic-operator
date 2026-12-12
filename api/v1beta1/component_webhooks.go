@@ -18,7 +18,9 @@ package v1beta1
 
 import (
 	"fmt"
+	"reflect"
 
+	topologyv1 "github.com/openstack-k8s-operators/infra-operator/apis/topology/v1beta1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
@@ -34,6 +36,16 @@ var componentlog = logf.Log.WithName("ironic-component-resource")
 // the standalone component validators.
 func newComponentGroupKind(kind string) schema.GroupKind {
 	return schema.GroupKind{Group: "ironic.openstack.org", Kind: kind}
+}
+
+// topologyRefChanged reports whether the TopologyRef is modified by an
+// update. A foreign namespace reference recorded before this validation
+// existed must not block otherwise unrelated updates of an existing
+// component CR forever: deleting the CR still cleans the reference up
+// (see EnsureDeletedTopologyRef), so only newly introduced references are
+// rejected below.
+func topologyRefChanged(old, current *topologyv1.TopoRef) bool {
+	return !reflect.DeepEqual(old, current)
 }
 
 // validateComponentSpec is shared validation of a standalone component CR on
@@ -68,7 +80,9 @@ func (r *IronicAPI) ValidateUpdate(old runtime.Object) (admission.Warnings, erro
 	}
 	var allErrs field.ErrorList
 	basePath := field.NewPath("spec")
-	allErrs = append(allErrs, r.Spec.ValidateTopology(basePath, r.Namespace)...)
+	if topologyRefChanged(oldAPI.Spec.TopologyRef, r.Spec.TopologyRef) {
+		allErrs = append(allErrs, r.Spec.ValidateTopology(basePath, r.Namespace)...)
+	}
 	return validateComponentSpec(r.Name, "IronicAPI", r.Namespace, allErrs)
 }
 
@@ -98,7 +112,9 @@ func (r *IronicConductor) ValidateUpdate(old runtime.Object) (admission.Warnings
 	}
 	var allErrs field.ErrorList
 	basePath := field.NewPath("spec")
-	allErrs = append(allErrs, r.Spec.ValidateTopology(basePath, r.Namespace)...)
+	if topologyRefChanged(oldConductor.Spec.TopologyRef, r.Spec.TopologyRef) {
+		allErrs = append(allErrs, r.Spec.ValidateTopology(basePath, r.Namespace)...)
+	}
 	return validateComponentSpec(r.Name, "IronicConductor", r.Namespace, allErrs)
 }
 
@@ -128,7 +144,9 @@ func (r *IronicInspector) ValidateUpdate(old runtime.Object) (admission.Warnings
 	}
 	var allErrs field.ErrorList
 	basePath := field.NewPath("spec")
-	allErrs = append(allErrs, r.Spec.ValidateTopology(basePath, r.Namespace)...)
+	if topologyRefChanged(oldInspector.Spec.TopologyRef, r.Spec.TopologyRef) {
+		allErrs = append(allErrs, r.Spec.ValidateTopology(basePath, r.Namespace)...)
+	}
 	return validateComponentSpec(r.Name, "IronicInspector", r.Namespace, allErrs)
 }
 
@@ -158,7 +176,9 @@ func (r *IronicNeutronAgent) ValidateUpdate(old runtime.Object) (admission.Warni
 	}
 	var allErrs field.ErrorList
 	basePath := field.NewPath("spec")
-	allErrs = append(allErrs, r.Spec.ValidateTopology(basePath, r.Namespace)...)
+	if topologyRefChanged(oldAgent.Spec.TopologyRef, r.Spec.TopologyRef) {
+		allErrs = append(allErrs, r.Spec.ValidateTopology(basePath, r.Namespace)...)
+	}
 	return validateComponentSpec(r.Name, "IronicNeutronAgent", r.Namespace, allErrs)
 }
 
