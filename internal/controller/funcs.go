@@ -94,22 +94,33 @@ var (
 	}
 )
 
+// getCommonRbacRules returns the SCC use permissions minted into the CR
+// namespace. The workloads only need root (anyuid) for the dnsmasq containers
+// which add their required capabilities explicitly, and nonroot-v2 for the
+// containers using a restrictive pod security context. The privileged SCC must
+// not be granted here: this Role is created in the namespace of the CR and
+// must not hand out a node-escape capability (CVE-2026-133354).
 func getCommonRbacRules() []rbacv1.PolicyRule {
 	return []rbacv1.PolicyRule{
 		{
 			APIGroups:     []string{"security.openshift.io"},
-			ResourceNames: []string{"anyuid", "privileged", "nonroot-v2"},
+			ResourceNames: []string{"anyuid", "nonroot-v2"},
 			Resources:     []string{"securitycontextconstraints"},
 			Verbs:         []string{"use"},
 		},
 	}
 }
 
+// getGraphicalConsoleRbacRules returns the permissions minted into the
+// console namespace for the service account running the console pods. The
+// privileged SCC is deliberately not granted (CVE-2026-133354): the console
+// pods only need anyuid, and this Role lives in a namespace derived from the
+// CR creator's namespace.
 func getGraphicalConsoleRbacRules() []rbacv1.PolicyRule {
 	return []rbacv1.PolicyRule{
 		{
 			APIGroups:     []string{"security.openshift.io"},
-			ResourceNames: []string{"anyuid", "privileged"},
+			ResourceNames: []string{"anyuid"},
 			Resources:     []string{"securitycontextconstraints"},
 			Verbs:         []string{"use"},
 		},

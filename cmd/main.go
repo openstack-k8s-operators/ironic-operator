@@ -22,6 +22,8 @@ import (
 	"flag"
 	"os"
 	"path/filepath"
+	"sort"
+	"strings"
 
 	// Import all Kubernetes client auth plugins (e.g. Azure, GCP, OIDC, etc.)
 	// to ensure that exec-entrypoint and run can make use of them.
@@ -31,6 +33,7 @@ import (
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
 	clientgoscheme "k8s.io/client-go/kubernetes/scheme"
 	ctrl "sigs.k8s.io/controller-runtime"
+	"sigs.k8s.io/controller-runtime/pkg/cache"
 	"sigs.k8s.io/controller-runtime/pkg/certwatcher"
 	"sigs.k8s.io/controller-runtime/pkg/healthz"
 	"sigs.k8s.io/controller-runtime/pkg/log/zap"
@@ -211,7 +214,25 @@ func main() {
 		})
 	}
 
+	// CVE-2026-133354: restrict the namespaces this manager caches and
+	// reconciles to the admin-controlled IRONIC_ALLOWED_NAMESPACES list.
+	// Custom resources in any other namespace are ignored. There is
+	// deliberately no value that restores watching every namespace: that is
+	// the configuration the CVE describes.
+	cacheOptions := cache.Options{
+		DefaultNamespaces: allowedNamespaceConfig(
+			os.Getenv(ironicAllowedNamespacesEnvVar)),
+	}
+	namespaces := make([]string, 0, len(cacheOptions.DefaultNamespaces))
+	for namespace := range cacheOptions.DefaultNamespaces {
+		namespaces = append(namespaces, namespace)
+	}
+	sort.Strings(namespaces)
+	setupLog.Info("Restricting watches to allowed namespaces",
+		"namespaces", strings.Join(namespaces, ","))
+
 	mgr, err := ctrl.NewManager(ctrl.GetConfigOrDie(), ctrl.Options{
+		Cache:                  cacheOptions,
 		Scheme:                 scheme,
 		Metrics:                metricsServerOptions,
 		WebhookServer:          webhookServer,
@@ -312,6 +333,14 @@ func main() {
 		}
 		if err := webhookv1beta1.SetupIronicNeutronAgentWebhookWithManager(mgr); err != nil {
 			setupLog.Error(err, "unable to create webhook", "webhook", "IronicNeutronAgent")
+			os.Exit(1)
+		}
+		if err := webhookv1beta1.SetupIronicAPIWebhookWithManager(mgr); err != nil {
+			setupLog.Error(err, "unable to create webhook", "webhook", "IronicAPI")
+			os.Exit(1)
+		}
+		if err := webhookv1beta1.SetupIronicConductorWebhookWithManager(mgr); err != nil {
+			setupLog.Error(err, "unable to create webhook", "webhook", "IronicConductor")
 			os.Exit(1)
 		}
 

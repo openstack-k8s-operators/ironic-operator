@@ -26,6 +26,7 @@ import (
 	ctrl "sigs.k8s.io/controller-runtime"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 	"sigs.k8s.io/controller-runtime/pkg/webhook"
+	"sigs.k8s.io/controller-runtime/pkg/webhook/admission"
 
 	ironicv1beta1 "github.com/openstack-k8s-operators/ironic-operator/api/v1beta1"
 )
@@ -41,8 +42,13 @@ var (
 
 // SetupIronicInspectorWebhookWithManager registers the webhook for IronicInspector in the manager.
 func SetupIronicInspectorWebhookWithManager(mgr ctrl.Manager) error {
+	authorizer, err := NewRequestAuthorizer(mgr)
+	if err != nil {
+		return err
+	}
 	return ctrl.NewWebhookManagedBy(mgr).For(&ironicv1beta1.IronicInspector{}).
 		WithDefaulter(&IronicInspectorCustomDefaulter{}).
+		WithValidator(&IronicInspectorCustomValidator{Authorizer: authorizer}).
 		Complete()
 }
 
@@ -72,4 +78,58 @@ func (d *IronicInspectorCustomDefaulter) Default(_ context.Context, obj runtime.
 	ironicinspector.Spec.Default()
 
 	return nil
+}
+
+// NOTE: The 'path' attribute must follow a specific pattern and should not be modified directly here.
+// Modifying the path for an invalid path can cause API server errors; failing to locate the webhook.
+// +kubebuilder:webhook:path=/validate-ironic-openstack-org-v1beta1-ironicinspector,mutating=false,failurePolicy=fail,sideEffects=None,groups=ironic.openstack.org,resources=ironicinspectors,verbs=create;update,versions=v1beta1,name=vironicinspector-v1beta1.kb.io,admissionReviewVersions=v1
+
+// IronicInspectorCustomValidator struct is responsible for validating the
+// IronicInspector resource when it is created, updated, or deleted.
+type IronicInspectorCustomValidator struct {
+	// Authorizer gates creation on the requester being trusted
+	// (CVE-2026-133354).
+	Authorizer *RequestAuthorizer
+}
+
+var _ webhook.CustomValidator = &IronicInspectorCustomValidator{}
+
+// ValidateCreate implements webhook.CustomValidator so a webhook will be registered for the type IronicInspector.
+func (v *IronicInspectorCustomValidator) ValidateCreate(ctx context.Context, obj runtime.Object) (admission.Warnings, error) {
+	ironicinspector, ok := obj.(*ironicv1beta1.IronicInspector)
+	if !ok {
+		return nil, fmt.Errorf("%w but got %T", errExpectedIronicInspectorObject, obj)
+	}
+	ironicinspectorlog.Info("Validation for IronicInspector upon creation", "name", ironicinspector.GetName())
+
+	if err := v.Authorizer.AuthorizeCreate(ctx, ironicinspector.GetNamespace()); err != nil {
+		return nil, err
+	}
+
+	// Call the validation logic from the API package
+	return ironicinspector.ValidateCreate()
+}
+
+// ValidateUpdate implements webhook.CustomValidator so a webhook will be registered for the type IronicInspector.
+func (v *IronicInspectorCustomValidator) ValidateUpdate(_ context.Context, oldObj, newObj runtime.Object) (admission.Warnings, error) {
+	ironicinspector, ok := newObj.(*ironicv1beta1.IronicInspector)
+	if !ok {
+		return nil, fmt.Errorf("%w for the newObj but got %T", errExpectedIronicInspectorObject, newObj)
+	}
+	ironicinspectorlog.Info("Validation for IronicInspector upon update", "name", ironicinspector.GetName())
+
+	// Call the validation logic from the API package
+	return ironicinspector.ValidateUpdate(oldObj)
+}
+
+// ValidateDelete implements webhook.CustomValidator so a webhook will be registered for the type IronicInspector.
+func (v *IronicInspectorCustomValidator) ValidateDelete(_ context.Context, obj runtime.Object) (admission.Warnings, error) {
+	ironicinspector, ok := obj.(*ironicv1beta1.IronicInspector)
+	if !ok {
+		return nil, fmt.Errorf("%w but got %T", errExpectedIronicInspectorObject, obj)
+	}
+	ironicinspectorlog.Info("Validation for IronicInspector upon deletion", "name", ironicinspector.GetName())
+
+	// Call the validation logic from the API package
+	return ironicinspector.ValidateDelete()
 }
