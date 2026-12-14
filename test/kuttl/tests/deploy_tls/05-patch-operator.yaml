@@ -1,0 +1,47 @@
+apiVersion: kuttl.dev/v1beta1
+kind: TestStep
+commands:
+  # CVE-2026-133354: the operator only reconciles namespaces listed in
+  # OPENSTACK_ALLOWED_NAMESPACES (default: the control-plane namespace
+  # "openstack"). The kuttl custom resources live in the dedicated test
+  # namespace, so extend the allowlist before any CR is applied. The value
+  # must be patched on the ClusterServiceVersion, not on the Deployment:
+  # OLM reconciles the Deployment from the CSV install spec and reverts
+  # manual Deployment changes. kuttl exports NAMESPACE (the test namespace)
+  # and install_yamls exports OPERATOR_NAMESPACE into this script.
+  - script: |
+      OPERATOR_NS="${OPERATOR_NAMESPACE:-openstack-operators}"
+      DEPLOY="${IRONIC_OPERATOR_DEPLOYMENT:-ironic-operator-controller-manager}"
+      # Derive the CSV from the Deployment ownerReferences instead of name
+      # matching: other operators or operands may have similar CSV names.
+      CSV=$(oc -n "${OPERATOR_NS}" get deployment/"${DEPLOY}" -o jsonpath='{.metadata.ownerReferences[?(@.kind=="ClusterServiceVersion")].name}')
+      if [ -z "${CSV}" ]; then
+        echo "could not derive the ClusterServiceVersion owning deployment/${DEPLOY}" >&2
+        exit 1
+      fi
+      ENV_NAMES=$(oc -n "${OPERATOR_NS}" get csv "${CSV}" -o jsonpath='{range .spec.install.spec.deployments[0].spec.template.spec.containers[0].env[*]}{.name}{"\n"}{end}')
+      IDX=0
+      FOUND=0
+      for name in ${ENV_NAMES}; do
+        if [ "${name}" = "OPENSTACK_ALLOWED_NAMESPACES" ]; then FOUND=1; break; fi
+        IDX=$((IDX+1))
+      done
+      if [ "${FOUND}" -ne 1 ]; then
+        echo "OPENSTACK_ALLOWED_NAMESPACES not found in the CSV env" >&2
+        exit 1
+      fi
+      oc -n "${OPERATOR_NS}" patch csv "${CSV}" --type='json' \
+        -p="[{\"op\":\"replace\",\"path\":\"/spec/install/spec/deployments/0/spec/template/spec/containers/0/env/${IDX}/value\",\"value\":\"${NAMESPACE},openstack\"}]"
+      # Wait until OLM has propagated the patched CSV value to the
+      # Deployment before the test continues.
+      VALUE=""
+      for i in $(seq 1 30); do
+        VALUE=$(oc -n "${OPERATOR_NS}" get deployment/"${DEPLOY}" -o jsonpath='{.spec.template.spec.containers[0].env[?(@.name=="OPENSTACK_ALLOWED_NAMESPACES")].value}')
+        [ "${VALUE}" = "${NAMESPACE},openstack" ] && break
+        sleep 2
+      done
+      if [ "${VALUE}" != "${NAMESPACE},openstack" ]; then
+        echo "OLM did not propagate the patched allowlist to the Deployment" >&2
+        exit 1
+      fi
+      oc -n "${OPERATOR_NS}" rollout status deployment/"${DEPLOY}" --timeout=300s

@@ -66,6 +66,20 @@ spec:
         image: controller:latest
         name: manager
         ports: []
+        # CVE-2026-133354: only reconcile custom resources in admin-controlled
+        # namespaces. Comma-separated list of namespace names. There is no
+        # value that disables the restriction: watching every namespace is
+        # the configuration the CVE describes. Unset or invalid values fall
+        # back to the control-plane namespace "openstack", in which case
+        # custom resources in any other namespace are NOT reconciled - the
+        # effective list is logged at startup. The list must include the
+        # control-plane namespace hosting the KeystoneAPI and MariaDB
+        # resources this service consumes. The derived
+        # "<namespace>-ironic-consoles" namespaces for the graphical console
+        # feature are included automatically and must not be listed.
+        env:
+        - name: OPENSTACK_ALLOWED_NAMESPACES
+          value: openstack
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:

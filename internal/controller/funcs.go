@@ -94,6 +94,15 @@ var (
 	}
 )
 
+// getCommonRbacRules returns the SCC use permissions minted into the CR
+// namespace. The 'privileged' SCC is required by the conductor and inspector
+// pods: their init containers run as root and add capabilities (SYS_ADMIN,
+// CHOWN, ...) which only the privileged SCC admits - anyuid rejects any
+// capability add, as the podified CI runs demonstrated. The CVE-2026-133354
+// boundary for these roles is instead the OPENSTACK_ALLOWED_NAMESPACES
+// cache restriction: the mint only ever happens in a namespace an admin
+// explicitly listed, and who may create the CRs at all is gated centrally
+// by openstack-operator's trusted requester admission policy.
 func getCommonRbacRules() []rbacv1.PolicyRule {
 	return []rbacv1.PolicyRule{
 		{
@@ -105,6 +114,12 @@ func getCommonRbacRules() []rbacv1.PolicyRule {
 	}
 }
 
+// getGraphicalConsoleRbacRules returns the permissions minted into the
+// console namespace for the service account running the console pods. The
+// privileged SCC stays in the list to match what the service pods themselves
+// may use; the console namespace Role is only ever minted for a
+// ServiceAccount of an IronicConductor the operator reconciles, i.e. one in
+// a namespace the admin listed in OPENSTACK_ALLOWED_NAMESPACES.
 func getGraphicalConsoleRbacRules() []rbacv1.PolicyRule {
 	return []rbacv1.PolicyRule{
 		{
