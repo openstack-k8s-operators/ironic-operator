@@ -20,12 +20,10 @@ package v1beta1
 import (
 	"context"
 	"errors"
-	"fmt"
 
-	"k8s.io/apimachinery/pkg/runtime"
 	ctrl "sigs.k8s.io/controller-runtime"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
-	"sigs.k8s.io/controller-runtime/pkg/webhook"
+	"sigs.k8s.io/controller-runtime/pkg/webhook/admission"
 
 	ironicv1beta1 "github.com/openstack-k8s-operators/ironic-operator/api/v1beta1"
 )
@@ -41,7 +39,7 @@ var (
 
 // SetupIronicInspectorWebhookWithManager registers the webhook for IronicInspector in the manager.
 func SetupIronicInspectorWebhookWithManager(mgr ctrl.Manager) error {
-	return ctrl.NewWebhookManagedBy(mgr).For(&ironicv1beta1.IronicInspector{}).
+	return ctrl.NewWebhookManagedBy(mgr, &ironicv1beta1.IronicInspector{}).
 		WithDefaulter(&IronicInspectorCustomDefaulter{}).
 		Complete()
 }
@@ -57,15 +55,10 @@ type IronicInspectorCustomDefaulter struct {
 	// TODO(user): Add more fields as needed for defaulting
 }
 
-var _ webhook.CustomDefaulter = &IronicInspectorCustomDefaulter{}
+var _ admission.Defaulter[*ironicv1beta1.IronicInspector] = &IronicInspectorCustomDefaulter{}
 
 // Default implements webhook.CustomDefaulter so a webhook will be registered for the Kind IronicInspector.
-func (d *IronicInspectorCustomDefaulter) Default(_ context.Context, obj runtime.Object) error {
-	ironicinspector, ok := obj.(*ironicv1beta1.IronicInspector)
-
-	if !ok {
-		return fmt.Errorf("%w but got %T", errExpectedIronicInspectorObject, obj)
-	}
+func (d *IronicInspectorCustomDefaulter) Default(_ context.Context, ironicinspector *ironicv1beta1.IronicInspector) error {
 	ironicinspectorlog.Info("Defaulting for IronicInspector", "name", ironicinspector.GetName())
 
 	// Call the defaulting logic from the API package

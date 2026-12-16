@@ -20,12 +20,9 @@ package v1beta1
 import (
 	"context"
 	"errors"
-	"fmt"
 
-	"k8s.io/apimachinery/pkg/runtime"
 	ctrl "sigs.k8s.io/controller-runtime"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
-	"sigs.k8s.io/controller-runtime/pkg/webhook"
 	"sigs.k8s.io/controller-runtime/pkg/webhook/admission"
 
 	ironicv1beta1 "github.com/openstack-k8s-operators/ironic-operator/api/v1beta1"
@@ -42,7 +39,7 @@ var (
 
 // SetupIronicWebhookWithManager registers the webhook for Ironic in the manager.
 func SetupIronicWebhookWithManager(mgr ctrl.Manager) error {
-	return ctrl.NewWebhookManagedBy(mgr).For(&ironicv1beta1.Ironic{}).
+	return ctrl.NewWebhookManagedBy(mgr, &ironicv1beta1.Ironic{}).
 		WithValidator(&IronicCustomValidator{}).
 		WithDefaulter(&IronicCustomDefaulter{}).
 		Complete()
@@ -61,15 +58,10 @@ type IronicCustomDefaulter struct {
 	// TODO(user): Add more fields as needed for defaulting
 }
 
-var _ webhook.CustomDefaulter = &IronicCustomDefaulter{}
+var _ admission.Defaulter[*ironicv1beta1.Ironic] = &IronicCustomDefaulter{}
 
 // Default implements webhook.CustomDefaulter so a webhook will be registered for the Kind Ironic.
-func (d *IronicCustomDefaulter) Default(_ context.Context, obj runtime.Object) error {
-	ironic, ok := obj.(*ironicv1beta1.Ironic)
-
-	if !ok {
-		return fmt.Errorf("%w but got %T", errExpectedIronicObject, obj)
-	}
+func (d *IronicCustomDefaulter) Default(_ context.Context, ironic *ironicv1beta1.Ironic) error {
 	ironiclog.Info("Defaulting for Ironic", "name", ironic.GetName())
 
 	// Call the defaulting logic from the API package
@@ -92,14 +84,10 @@ type IronicCustomValidator struct {
 	// TODO(user): Add more fields as needed for validation
 }
 
-var _ webhook.CustomValidator = &IronicCustomValidator{}
+var _ admission.Validator[*ironicv1beta1.Ironic] = &IronicCustomValidator{}
 
 // ValidateCreate implements webhook.CustomValidator so a webhook will be registered for the type Ironic.
-func (v *IronicCustomValidator) ValidateCreate(_ context.Context, obj runtime.Object) (admission.Warnings, error) {
-	ironic, ok := obj.(*ironicv1beta1.Ironic)
-	if !ok {
-		return nil, fmt.Errorf("%w but got %T", errExpectedIronicObject, obj)
-	}
+func (v *IronicCustomValidator) ValidateCreate(_ context.Context, ironic *ironicv1beta1.Ironic) (admission.Warnings, error) {
 	ironiclog.Info("Validation for Ironic upon creation", "name", ironic.GetName())
 
 	// Call the validation logic from the API package
@@ -107,11 +95,7 @@ func (v *IronicCustomValidator) ValidateCreate(_ context.Context, obj runtime.Ob
 }
 
 // ValidateUpdate implements webhook.CustomValidator so a webhook will be registered for the type Ironic.
-func (v *IronicCustomValidator) ValidateUpdate(_ context.Context, oldObj, newObj runtime.Object) (admission.Warnings, error) {
-	ironic, ok := newObj.(*ironicv1beta1.Ironic)
-	if !ok {
-		return nil, fmt.Errorf("%w for the newObj but got %T", errExpectedIronicObject, newObj)
-	}
+func (v *IronicCustomValidator) ValidateUpdate(_ context.Context, oldObj, ironic *ironicv1beta1.Ironic) (admission.Warnings, error) {
 	ironiclog.Info("Validation for Ironic upon update", "name", ironic.GetName())
 
 	// Call the validation logic from the API package
@@ -119,11 +103,7 @@ func (v *IronicCustomValidator) ValidateUpdate(_ context.Context, oldObj, newObj
 }
 
 // ValidateDelete implements webhook.CustomValidator so a webhook will be registered for the type Ironic.
-func (v *IronicCustomValidator) ValidateDelete(_ context.Context, obj runtime.Object) (admission.Warnings, error) {
-	ironic, ok := obj.(*ironicv1beta1.Ironic)
-	if !ok {
-		return nil, fmt.Errorf("%w but got %T", errExpectedIronicObject, obj)
-	}
+func (v *IronicCustomValidator) ValidateDelete(_ context.Context, ironic *ironicv1beta1.Ironic) (admission.Warnings, error) {
 	ironiclog.Info("Validation for Ironic upon deletion", "name", ironic.GetName())
 
 	// Call the validation logic from the API package
