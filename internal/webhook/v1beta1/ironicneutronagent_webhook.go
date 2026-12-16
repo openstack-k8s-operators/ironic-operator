@@ -19,12 +19,10 @@ package v1beta1
 import (
 	"context"
 	"errors"
-	"fmt"
 
-	"k8s.io/apimachinery/pkg/runtime"
 	ctrl "sigs.k8s.io/controller-runtime"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
-	"sigs.k8s.io/controller-runtime/pkg/webhook"
+	"sigs.k8s.io/controller-runtime/pkg/webhook/admission"
 
 	ironicv1beta1 "github.com/openstack-k8s-operators/ironic-operator/api/v1beta1"
 )
@@ -40,7 +38,7 @@ var (
 
 // SetupIronicNeutronAgentWebhookWithManager registers the webhook for IronicNeutronAgent in the manager.
 func SetupIronicNeutronAgentWebhookWithManager(mgr ctrl.Manager) error {
-	return ctrl.NewWebhookManagedBy(mgr).For(&ironicv1beta1.IronicNeutronAgent{}).
+	return ctrl.NewWebhookManagedBy(mgr, &ironicv1beta1.IronicNeutronAgent{}).
 		WithDefaulter(&IronicNeutronAgentCustomDefaulter{}).
 		Complete()
 }
@@ -56,15 +54,10 @@ type IronicNeutronAgentCustomDefaulter struct {
 	// TODO(user): Add more fields as needed for defaulting
 }
 
-var _ webhook.CustomDefaulter = &IronicNeutronAgentCustomDefaulter{}
+var _ admission.Defaulter[*ironicv1beta1.IronicNeutronAgent] = &IronicNeutronAgentCustomDefaulter{}
 
 // Default implements webhook.CustomDefaulter so a webhook will be registered for the Kind IronicNeutronAgent.
-func (d *IronicNeutronAgentCustomDefaulter) Default(_ context.Context, obj runtime.Object) error {
-	ironicneutronagent, ok := obj.(*ironicv1beta1.IronicNeutronAgent)
-
-	if !ok {
-		return fmt.Errorf("%w but got %T", errExpectedIronicNeutronAgentObject, obj)
-	}
+func (d *IronicNeutronAgentCustomDefaulter) Default(_ context.Context, ironicneutronagent *ironicv1beta1.IronicNeutronAgent) error {
 	ironicneutronagentlog.Info("Defaulting for IronicNeutronAgent", "name", ironicneutronagent.GetName())
 
 	// Call the defaulting logic from the API package
