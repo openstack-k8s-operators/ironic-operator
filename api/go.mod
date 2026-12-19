@@ -3,8 +3,8 @@ module github.com/openstack-k8s-operators/ironic-operator/api
 go 1.26.3
 
 require (
-	github.com/openstack-k8s-operators/infra-operator/apis v0.6.1-0.20261020055343-66a79fe1e289
-	github.com/openstack-k8s-operators/lib-common/modules/common v0.6.1-0.20261001134834-c55d623872db
+	github.com/openstack-k8s-operators/infra-operator/apis v0.6.1-0.20261216100927-ea46e1c2fb20
+	github.com/openstack-k8s-operators/lib-common/modules/common v0.6.1-0.20261218142238-db3f5e6ba6c5
 	k8s.io/api v0.33.13
 	k8s.io/apimachinery v0.33.13
 	k8s.io/utils v0.0.0-20260210185600-b8788abfbbc2
